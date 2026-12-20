@@ -12,7 +12,13 @@ export type Usage = ReturnType<typeof normalize>
 export function normalize(input: unknown) {
   if (!Array.isArray(input)) throw Error('Expected an array of usage records')
   const groups = new Map<string, Row[]>()
-  const issues: { date: string; service: string; message: string; warning?: boolean }[] = []
+  const issues: {
+    date: string
+    service: string
+    message: string
+    warning?: boolean
+    source?: string
+  }[] = []
   const regions = new Map<string, string>()
   const dates = new Set<string>()
 
@@ -48,14 +54,18 @@ export function normalize(input: unknown) {
     const group = groups.get(key) ?? []
     const record = { date, service: service.trim(), region, requests, errors, p95_ms }
     if (group.some((r) => r.requests === requests && r.errors === errors && r.p95_ms === p95_ms))
-      issues.push({ date, service: name, message: 'Duplicate counted once' })
+      issues.push({
+        date,
+        service: name,
+        message: 'Two reports arrived.',
+      })
     else group.push(record)
     groups.set(key, group)
     if (cost_usd < 0)
       issues.push({
         date,
         service: name,
-        message: 'Negative cost in source. Cost is excluded from metrics.',
+        message: 'Reported cost was negative.',
       })
   }
 
@@ -70,7 +80,12 @@ export function normalize(input: unknown) {
       const exact = group.filter((r) => r.service === service)
       const variant = group.find((r) => r.service !== service)
       if (group.length !== 2 || exact.length !== 1 || !variant) {
-        issues.push({ date, service, warning: true, message: 'Conflicting records excluded' })
+        issues.push({
+          date,
+          service,
+          warning: true,
+          message: 'The reports disagree. This service is excluded from the day’s totals.',
+        })
         continue
       }
       row = exact[0]
@@ -78,11 +93,17 @@ export function normalize(input: unknown) {
         date,
         service,
         warning: true,
-        message: `Kept the usual lowercase spelling provisionally. Excluded “${variant.service}” because the counts conflict. Verify the source.`,
+        message: 'Two records were reported for ' + service + '.',
+        source: '/api/records?' + new URLSearchParams({ date, service }),
       })
     }
     rows.push({ ...row, service })
-    if (row.p95_ms === null) issues.push({ date, service, message: 'Missing P95 latency' })
+    if (row.p95_ms === null)
+      issues.push({
+        date,
+        service,
+        message: 'Response time unavailable.',
+      })
   }
   const services = [...regions.keys()].sort()
   const sorted = [...dates].sort()
@@ -92,7 +113,12 @@ export function normalize(input: unknown) {
     days.push(date)
     for (const service of services)
       if (!recorded.has(date + service))
-        issues.push({ date, service, warning: true, message: 'Missing record' })
+        issues.push({
+          date,
+          service,
+          warning: true,
+          message: 'No data was reported.',
+        })
   }
   return {
     rows,

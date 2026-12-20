@@ -25,7 +25,6 @@ test('latest totals, highest reported P95 and weighted seven-day comparison', ()
   assert.equal(latest.rate?.toFixed(2), '0.76')
   assert.equal(latest.latency, 1389)
   assert.equal(table[0].label, 'search')
-  assert.equal(summarize(data).majority?.label, 'search')
   const search = summarize(data, 'search')
   assert.equal(search.latest.errors, 9911)
   assert.equal(search.latest.rate?.toFixed(2), '3.59')
@@ -43,14 +42,13 @@ test('October 19 retains lowercase payments provisionally regardless of input or
     assert.equal(view.latest.errors, 445)
     assert.equal(view.issues[0].warning, true)
     assert.equal(view.latest.latency, 183)
-    assert.match(view.issues[0].message, /provisionally.*Payments-API/)
+    assert.equal(view.issues[0].source, '/api/records?date=2026-10-19&service=payments-api')
   }
 })
 test('region and inclusive dates scope series, gaps, totals and warnings', () => {
   const view = summarize(data, '', 'ap-south-1', '2026-10-18', '2026-10-19')
   assert.equal(view.expected, 5)
   assert.equal(view.latest.coverage, 4)
-  assert.equal(view.majority, null)
   assert.equal(view.days.length, 2)
   assert.equal(view.baseline, null)
   assert.equal(view.series.find((s) => s.label === 'web-gateway')?.days[1].requests, null)
@@ -60,4 +58,12 @@ test('region and inclusive dates scope series, gaps, totals and warnings', () =>
 test('conflicting lowercase records are never resolved by source order', () => {
   const one = raw[0]
   assert.equal(normalize([one, { ...one, requests: one.requests + 1 }]).rows.length, 0)
+})
+
+test('a day with complete records has no data quality alert', () => {
+  const day = summarize(data, '', '', '2026-10-30', '2026-10-30')
+  assert.equal(day.days.length, 1)
+  assert.equal(day.issues.length, 0)
+  assert.equal(data.issues.filter((i) => !i.warning).length, 4)
+  assert.equal(data.issues.filter((i) => i.warning).length, 2)
 })

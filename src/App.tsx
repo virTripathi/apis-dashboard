@@ -106,8 +106,14 @@ function App({ data }: { data: Usage }) {
         renderDashboard()
       ) : (
         <p role="alert">
-          Choose dates from {dateLabel(data.days[0])} through {dateLabel(data.days.at(-1)!, true)} with
-          the start on or before the end.
+          {from && to && from > to ? (
+            'The end date must be on or after the start date.'
+          ) : (
+            <>
+              Enter valid dates between {dateLabel(data.days[0])} and{' '}
+              {dateLabel(data.days.at(-1)!, true)}.
+            </>
+          )}
         </p>
       )}
     </main>
@@ -115,9 +121,10 @@ function App({ data }: { data: Usage }) {
 
   function renderDashboard() {
     const view = summarize(data, service, region, from, to)
-    const { latest, baseline, expected, issues, table, majority } = view
+    const { latest, baseline, expected, issues, table } = view
     const complete = latest.coverage === expected
     const change = complete && latest.rate !== null && baseline !== null ? latest.rate - baseline : null
+    const singleDay = from === to
     const cards = [
       [
         'requests',
@@ -126,7 +133,7 @@ function App({ data }: { data: Usage }) {
         expected === 1
           ? latest.coverage
             ? '1 service reporting'
-            : 'Missing record'
+            : 'No data reported'
           : latest.coverage + ' of ' + expected + ' services reporting',
       ],
       [
@@ -134,7 +141,11 @@ function App({ data }: { data: Usage }) {
         'Error rate',
         percent(latest.rate),
         change === null ? (
-          'Comparison unavailable'
+          latest.errors === null ? (
+            'No data reported'
+          ) : (
+            number(latest.errors) + ' failed requests'
+          )
         ) : (
           <>
             <b className={change > 0 ? 'up' : 'neutral'}>
@@ -160,25 +171,30 @@ function App({ data }: { data: Usage }) {
           {dateLabel(i.date)} · {i.service}
         </b>{' '}
         — {i.message}
+        {i.warning && (
+          <>
+            {' '}
+            Please verify with <a href="mailto:team@yourteam.com">team@yourteam.com</a>.
+          </>
+        )}
+        {i.source && (
+          <>
+            {' '}
+            <a href={i.source} target="_blank" rel="noopener noreferrer">
+              View both records (JSON)
+            </a>
+          </>
+        )}
       </div>
     )
     const rows = table.filter((r) => r.label.includes(query.trim().toLowerCase()))
     return (
       <>
-        {(issues.length > 0 || majority) && (
+        {issues.length > 0 && (
           <aside role="status">
             <Icon name="rate" />
             <div>
-              {majority && (
-                <div>
-                  <b>
-                    {dateLabel(to)} · {majority.label}
-                  </b>{' '}
-                  — {number(majority.errors)} of {number(latest.errors)} errors across the selected
-                  services.
-                </div>
-              )}
-              {prominent.length > 0 && <b>Data quality warning</b>}
+              {prominent.length > 0 && <b>Limits on these figures</b>}
               {prominent.map(note)}
               {other.length > 0 && (
                 <details>
@@ -212,13 +228,15 @@ function App({ data }: { data: Usage }) {
               </button>
             ))}
           </div>
+
           <div className="heading">
             <h2>
               {{ requests: 'Requests', rate: 'Error rate', latency: 'P95 latency (ms)' }[metric]} by
               service
             </h2>
             <small>
-              {dateLabel(from)} – {dateLabel(to, true)}
+              {!singleDay && dateLabel(from) + ' – '}
+              {dateLabel(to, true)}
             </small>
           </div>
           <Trend
@@ -229,7 +247,9 @@ function App({ data }: { data: Usage }) {
           />
           {view.series.some((s) => s.days.some((d) => d[metric] === null)) && (
             <small className="note">
-              Dashed lines and — mark missing values. No values are estimated.
+              {singleDay
+                ? 'A dash means no value was reported.'
+                : 'Dashed lines connect dates across missing data. No values are estimated.'}
             </small>
           )}
         </section>

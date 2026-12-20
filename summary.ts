@@ -51,13 +51,5 @@ export function summarize(
         .map((s) => ({ label: s.label, ...s.days.at(-1)! }))
         .sort((a, b) => (b.errors ?? -1) - (a.errors ?? -1))
   const issues = data.issues.filter((i) => services.includes(i.service) && dates.includes(i.date))
-  const leader = table[0]
-  const majority =
-    expected > 1 &&
-    latest.coverage === expected &&
-    latest.errors &&
-    (leader.errors ?? 0) > latest.errors / 2
-      ? leader
-      : null
-  return { latest, days, expected, baseline, table, issues, series, majority }
+  return { latest, days, expected, baseline, table, issues, series }
 }

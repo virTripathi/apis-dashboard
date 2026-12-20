@@ -1,0 +1,9 @@
+**
+!package*.json
+!*.ts
+!tsconfig.json
+!index.html
+!src/
+!src/**
+!data/
+!data/service-usage.json

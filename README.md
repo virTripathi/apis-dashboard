@@ -2,7 +2,17 @@
 
 A daily review of eight services from 1–30 October 2026. On the last day, search accounted for 9,911 of 12,884 errors. Select **search** to see its error rate climb from 1.28% on 23 October to 3.59% on 30 October.
 
-## Run locally
+## Run with Docker
+
+From the repository root, with Docker and Compose v2 running, use
+
+```sh
+docker compose up
+```
+
+Open [the dashboard](http://127.0.0.1:8080) or [the API](http://127.0.0.1:8080/api/usage). The first build installs dependencies, runs the tests and builds the React client with Node 24. One container serves the client and API. Stop it with Ctrl+C. After source changes, use `docker compose up --build`.
+
+## Run without Docker
 
 With Node 24 installed through nvm, run from the repository root.
 
@@ -16,9 +26,9 @@ Run `npm test` for the data checks and `npm run build` to type-check the project
 
 ## Reading the dashboard
 
-The date range includes both endpoints. The overview and service ranking use the end date. Choose a metric to chart each service over the full range. Select a legend entry to highlight its line. Region and service filters apply across the page. Search matches service names case-insensitively in the table only.
+The date range includes both endpoints. The overview and service ranking use the end date. Choose a metric to chart each service over the full range. For a single day, numbered points match services in the legend. Horizontal spacing keeps close values distinct. The vertical axis shows the metric. For trends, select a legend entry to highlight its line. Region and service filters apply across the page. Search matches service names case-insensitively in the table only.
 
-The alert flags a service responsible for more than half the errors when at least two services are selected and all have reported. The seven-day comparison requires eight complete dates within the range.
+Warnings identify missing or conflicting data in the selected range. The payments link opens both original JSON records. The seven-day comparison requires eight complete dates within the range.
 
 - **Requests** show daily traffic. The overview ranks services by error count so the largest contributor appears first.
 - **Error rate** divides total errors by total requests. The change in percentage points (pp) compares the latest day with the prior seven days combined. Hover over the chart or focus it and use arrow keys to inspect a day.
@@ -32,6 +42,6 @@ Web-gateway has no record on 19 October. Dashed lines connect observations acros
 
 Two missing P95 values leave request and error counts intact. The negative search cost remains unchanged in the source file. Cost is outside the dashboard metrics.
 
-## What I would change
+## Going Forward
 
 The browser receives the full history once for instant filtering. If the history grew enough to slow the first load, I would move the pure summary functions behind the API and return only the requested view.
