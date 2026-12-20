@@ -44,4 +44,4 @@ Two missing P95 values leave request and error counts intact. The negative searc
 
 ## Going Forward
 
-The browser receives the full history once for instant filtering. If the history grew enough to slow the first load, I would move the pure summary functions behind the API and return only the requested view.
+The browser receives the full history once for instant filtering. If the history grew enough to slow the first load, we can move the pure summary functions behind the API and return only the requested view.
