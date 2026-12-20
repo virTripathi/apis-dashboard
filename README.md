@@ -44,4 +44,6 @@ Two missing P95 values leave request and error counts intact. The negative searc
 
 ## Going Forward
 
+Hovering over the trend chart updates the legend for that day. I'd add a tooltip beside the nearest point showing the service, date and metric value. For error rate, I'd include the failed request count and total requests so the reader can judge the size of a spike without looking away from the chart. The same details should be available by tap and keyboard.
+
 The browser receives the full history once for instant filtering. If the history grew enough to slow the first load, we can move the pure summary functions behind the API and return only the requested view.
