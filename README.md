@@ -16,13 +16,19 @@ Run `npm test` for the data checks and `npm run build` to type-check the project
 
 ## Reading the dashboard
 
+The date range includes both endpoints. The overview and service ranking use the end date. Choose a metric to chart each service over the full range. Select a legend entry to highlight its line. Region and service filters apply across the page. Search matches service names case-insensitively in the table only.
+
+The alert flags a service responsible for more than half the errors when at least two services are selected and all have reported. The seven-day comparison requires eight complete dates within the range.
+
 - **Requests** show daily traffic. The overview ranks services by error count so the largest contributor appears first.
 - **Error rate** divides total errors by total requests. The change in percentage points (pp) compares the latest day with the prior seven days combined. Hover over the chart or focus it and use arrow keys to inspect a day.
 - **Highest P95 latency** identifies the largest reported service P95. Computing a combined percentile would require latency distributions. Selecting a service shows its own P95.
 
 ## Data handling
 
-Of 241 source rows, 238 are usable. The API counts the duplicate payments row on 12 October once. On 19 October two payments rows disagree after case normalization, and web-gateway is absent. Both conflicting rows are excluded. The overall trend has a gap that day. No records are reassigned or filled with zeros.
+Of 241 source rows, 239 are used. The API counts the duplicate payments row on 12 October once. On 19 October it provisionally keeps the lowercase payments-api record (95,398 requests) because that spelling matches the other days. It flags and excludes the conflicting Payments-API record. Matching regions cannot establish which is correct.
+
+Web-gateway has no record on 19 October. Dashed lines connect observations across a gap. Missing values never contribute to totals. The source has one region per service. The API rejects changes to that assumption to avoid misrepresenting regional coverage.
 
 Two missing P95 values leave request and error counts intact. The negative search cost remains unchanged in the source file. Cost is outside the dashboard metrics.
 

@@ -11,9 +11,9 @@ export type Usage = ReturnType<typeof normalize>
 
 export function normalize(input: unknown) {
   if (!Array.isArray(input)) throw Error('Expected an array of usage records')
-  const groups = new Map<string, Map<string, Row>>()
-  const issues: { date: string; service: string; message: string }[] = []
-  const names = new Set<string>()
+  const groups = new Map<string, Row[]>()
+  const issues: { date: string; service: string; message: string; warning?: boolean }[] = []
+  const regions = new Map<string, string>()
   const dates = new Set<string>()
 
   for (const [i, raw] of input.entries()) {
@@ -40,36 +40,65 @@ export function normalize(input: unknown) {
       throw Error(`Row ${i + 1}: invalid p95_ms`)
 
     const name = service.trim().toLowerCase()
-    names.add(name)
+    if (regions.has(name) && regions.get(name) !== region)
+      throw Error(`Row ${i + 1}: expected one region per service for ${name}`)
+    regions.set(name, region)
     dates.add(date)
     const key = JSON.stringify([date, name, region])
-    const group = groups.get(key) ?? new Map<string, Row>()
-    const values = JSON.stringify([requests, errors, p95_ms, cost_usd])
-    if (group.has(values)) issues.push({ date, service: name, message: 'Duplicate counted once' })
-    group.set(values, { date, service: name, region, requests, errors, p95_ms })
+    const group = groups.get(key) ?? []
+    const record = { date, service: service.trim(), region, requests, errors, p95_ms }
+    if (group.some((r) => r.requests === requests && r.errors === errors && r.p95_ms === p95_ms))
+      issues.push({ date, service: name, message: 'Duplicate counted once' })
+    else group.push(record)
     groups.set(key, group)
+    if (cost_usd < 0)
+      issues.push({
+        date,
+        service: name,
+        message: 'Negative cost in source. Cost is excluded from metrics.',
+      })
   }
 
   const rows: Row[] = []
   const recorded = new Set<string>()
   for (const group of groups.values()) {
-    const [row] = group.values()
-    const { date, service } = row
+    const { date } = group[0]
+    const service = group[0].service.toLowerCase()
     recorded.add(date + service)
-    if (group.size > 1) issues.push({ date, service, message: 'Conflicting records excluded' })
-    else {
-      rows.push(row)
-      if (row.p95_ms === null) issues.push({ date, service, message: 'Missing P95 latency' })
+    let row = group[0]
+    if (group.length > 1) {
+      const exact = group.filter((r) => r.service === service)
+      const variant = group.find((r) => r.service !== service)
+      if (group.length !== 2 || exact.length !== 1 || !variant) {
+        issues.push({ date, service, warning: true, message: 'Conflicting records excluded' })
+        continue
+      }
+      row = exact[0]
+      issues.push({
+        date,
+        service,
+        warning: true,
+        message: `Kept the usual lowercase spelling provisionally. Excluded “${variant.service}” because the counts conflict. Verify the source.`,
+      })
     }
+    rows.push({ ...row, service })
+    if (row.p95_ms === null) issues.push({ date, service, message: 'Missing P95 latency' })
   }
-  const services = [...names].sort()
+  const services = [...regions.keys()].sort()
   const sorted = [...dates].sort()
   const days: string[] = []
   for (let t = Date.parse(sorted[0]); t <= Date.parse(sorted.at(-1)!); t += 86400000) {
     const date = new Date(t).toISOString().slice(0, 10)
     days.push(date)
     for (const service of services)
-      if (!recorded.has(date + service)) issues.push({ date, service, message: 'Missing record' })
+      if (!recorded.has(date + service))
+        issues.push({ date, service, warning: true, message: 'Missing record' })
   }
-  return { rows, services, days, issues: issues.sort((a, b) => a.date.localeCompare(b.date)) }
+  return {
+    rows,
+    services,
+    regions: Object.fromEntries(regions),
+    days,
+    issues: issues.sort((a, b) => a.date.localeCompare(b.date)),
+  }
 }
