@@ -24,7 +24,7 @@ Run `npm test` for the data checks and `npm run build` to type-check the project
 
 Of 241 source rows, 238 are usable. The API counts the duplicate payments row on 12 October once. On 19 October two payments rows disagree after case normalization, and web-gateway is absent. Both conflicting rows are excluded. The overall trend has a gap that day. No records are reassigned or filled with zeros.
 
-Two missing P95 values leave request and error counts intact. The negative search cost remains unchanged in the source file. Cost is outside the dashboard metrics. See [architecture and data decisions](ARCHITECTURE.md) for details.
+Two missing P95 values leave request and error counts intact. The negative search cost remains unchanged in the source file. Cost is outside the dashboard metrics.
 
 ## What I would change
 
